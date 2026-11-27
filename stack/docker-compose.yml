@@ -1,0 +1,97 @@
+# Trinity Evolutions — full constellation
+# Boots five layers + loose binding + tight binding in MOCK mode.
+# Usage:
+#   docker compose -f stack/docker-compose.yml up --build
+
+services:
+  institution:
+    build:
+      context: ../1-persistent-institution/backend
+      dockerfile: ../../stack/Dockerfile.node
+    environment:
+      - PORT=4201
+      - MOCK=1
+    ports:
+      - "4201:4201"
+
+  federation:
+    build:
+      context: ../2-federated-network/backend
+      dockerfile: ../../stack/Dockerfile.node
+    environment:
+      - PORT=4202
+      - NODE_ID=node-compose-alpha
+      - MOCK=1
+    ports:
+      - "4202:4202"
+
+  portfolio:
+    build:
+      context: ../3-calibrated-portfolio/backend
+      dockerfile: ../../stack/Dockerfile.node
+    environment:
+      - PORT=4203
+      - MOCK=1
+    ports:
+      - "4203:4203"
+
+  attest:
+    build:
+      context: ../4-attested-agent/backend
+      dockerfile: ../../stack/Dockerfile.node
+    environment:
+      - PORT=4204
+      - MOCK=1
+    ports:
+      - "4204:4204"
+
+  treasury:
+    build:
+      context: ../5-self-funding/backend
+      dockerfile: ../../stack/Dockerfile.node
+    environment:
+      - PORT=4205
+      - MOCK=1
+    ports:
+      - "4205:4205"
+
+  loose:
+    build:
+      context: ../6-loose-binding/backend
+      dockerfile: ../../stack/Dockerfile.node
+    environment:
+      - PORT=4210
+      - INSTITUTION_URL=http://institution:4201
+      - FEDERATION_URL=http://federation:4202
+      - PORTFOLIO_URL=http://portfolio:4203
+      - ATTEST_URL=http://attest:4204
+      - TREASURY_URL=http://treasury:4205
+    ports:
+      - "4210:4210"
+    depends_on:
+      - institution
+      - federation
+      - portfolio
+      - attest
+      - treasury
+
+  tight:
+    build:
+      context: ../7-tight-binding/backend
+      dockerfile: ../../stack/Dockerfile.node
+    environment:
+      - PORT=4211
+      - MOCK=1
+      - INSTITUTION_URL=http://institution:4201
+      - FEDERATION_URL=http://federation:4202
+      - PORTFOLIO_URL=http://portfolio:4203
+      - ATTEST_URL=http://attest:4204
+      - TREASURY_URL=http://treasury:4205
+    ports:
+      - "4211:4211"
+    depends_on:
+      - institution
+      - federation
+      - portfolio
+      - attest
+      - treasury

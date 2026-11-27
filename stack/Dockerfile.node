@@ -1,0 +1,9 @@
+FROM node:22-alpine
+WORKDIR /app
+COPY package.json ./
+RUN npm install --omit=dev 2>/dev/null || npm install
+COPY tsconfig.json ./
+COPY src ./src
+RUN npm install typescript tsx --no-save 2>/dev/null || true
+EXPOSE 4201 4202 4203 4204 4205 4210 4211
+CMD ["npx", "tsx", "src/index.ts"]

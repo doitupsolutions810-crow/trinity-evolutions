@@ -43,32 +43,25 @@ A three-agent Ollama research chamber evolved into five specialized layers, then
 
 ---
 
-## Quick start (any layer)
+## Run the full stack
+
+This repo includes `stack/` orchestration for local multi-process or Docker Compose boots.
 
 ```bash
-git clone https://github.com/doitupsolutions810-crow/trinity-persistent-institution
-cd trinity-persistent-institution/backend
-npm install && MOCK=1 npm run dev
-# curl -X POST localhost:4201/api/institution/tick
+# Using the local monorepo layout (all layer folders present):
+./stack/run-all.sh
+
+# in another terminal:
+./stack/smoke.sh
 ```
+
+Docker:
 
 ```bash
-git clone https://github.com/doitupsolutions810-crow/trinity-tight-binding
-cd trinity-tight-binding/backend
-npm install && MOCK=1 npm run dev
-# curl localhost:4211/api/organism/gates
-# curl -X POST localhost:4211/api/organism/tick
+docker compose -f stack/docker-compose.yml up --build
 ```
 
-Point loose/tight shells at live layer URLs via env:
-
-```
-INSTITUTION_URL=http://localhost:4201
-FEDERATION_URL=http://localhost:4202
-PORTFOLIO_URL=http://localhost:4203
-ATTEST_URL=http://localhost:4204
-TREASURY_URL=http://localhost:4205
-```
+Ports: **4201–4205** (layers), **4210** (loose), **4211** (tight).
 
 ---
 
