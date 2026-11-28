@@ -1,47 +1,51 @@
 # Trinity Smoke Constellation
 
-Pure-JS seven-service stack with **persistent state** and **Brier-driven funding**.
+Persistent, Brier-driven, vetoable, auditable research organism (pure JS).
 
-## Persistence
+## Data (survives restart)
+- `data/state.json` — programs, multipliers, queue, veto, claims, refutations
+- `data/outcomes.jsonl` — predicted vs actual (Brier)
+- `data/ledger.jsonl` — event log
 
-On every mutation writes:
-- `data/state.json` — runway, programs, queue, veto, multipliers
-- `data/outcomes.jsonl` — predicted vs actual outcomes
-- `data/ledger.jsonl` — append-only event log
+## Brier → funding multiplier
+| mean Brier | multiplier | stance |
+|------------|------------|--------|
+| ≤ 0.10 | 1.25 | pursue |
+| ≤ 0.20 | 1.10 | pursue |
+| ≤ 0.30 | 0.95 | pursue |
+| > 0.30 | 0.60 | park |
 
-Restart reloads scores. A defunded program stays defunded.
+Portfolio gate requires all multipliers ≥ 0.85. **Recovery works**: enough accurate outcomes raise the mean and reopen promotions.
 
-## Brier → multiplier
-
-```
-mean Brier ≤ 0.10  → 1.25 (well calibrated)
-mean Brier ≤ 0.20  → 1.10
-mean Brier ≤ 0.30  → 0.95
-mean Brier > 0.30   → 0.60 + stance=park
-```
-
-Portfolio gate requires all multipliers ≥ 0.85.
-
-## Record an outcome
-
+## Attestation (ed25519)
 ```bash
-curl "http://127.0.0.1:4203/api/portfolio/outcome?predicted=0.8&actual=1"
-curl "http://127.0.0.1:4203/api/portfolio/outcome?predicted=0.9&actual=0&programId=prog-demo"
+curl http://127.0.0.1:4204/api/attest/node
+curl -X POST http://127.0.0.1:4204/api/attest/seal
+curl http://127.0.0.1:4204/api/attest/claims
+```
+Each seal is a real ed25519 signature over the claim payload.
+
+## Federation refutations
+```bash
+curl -X POST http://127.0.0.1:4202/api/federation/refute   # opens challenge — federation gate fails
+curl -X POST http://127.0.0.1:4202/api/federation/resolve  # clears oldest open refutation
 ```
 
-## Gates
+## Gates (fail closed)
 1. veto (human)
 2. treasury (runway)
-3. portfolio (Brier/audit multipliers)
-4. federation
-5. attestation
+3. portfolio (Brier / audit multipliers)
+4. federation (open refutations)
+5. attestation (seal inventory)
 6. marketplace
 
-## Other controls
+## Outcomes
+```bash
+curl "http://127.0.0.1:4203/api/portfolio/outcome?predicted=0.8&actual=1"
+curl "http://127.0.0.1:4203/api/portfolio/outcome?predicted=0.9&actual=0"
+```
+
+## Boot
 ```bash
 node stack/smoke-servers.mjs
-curl -X POST http://127.0.0.1:4211/api/organism/daemon/start
-curl -X POST http://127.0.0.1:4211/api/organism/veto
-curl -X POST http://127.0.0.1:4211/api/organism/audit
-curl -X POST http://127.0.0.1:4205/api/treasury/credit
 ```
