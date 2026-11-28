@@ -1,32 +1,47 @@
 # Trinity Smoke Constellation
 
-Pure-JS seven-service stack with tight binding.
+Pure-JS seven-service stack with **persistent state** and **Brier-driven funding**.
 
-## Features
-- Ports: institution 4201, federation 4202, portfolio 4203, attest 4204, treasury 4205, loose 4210, tight 4211
-- Governed daemon: `POST /api/organism/daemon/start`
-- Closed-loop seeding: each promotion enqueues a derived open question
-- Runway burn + `POST /api/treasury/credit`
-- **Human veto**: `POST /api/organism/veto` / `POST /api/organism/veto/clear`
-- **Adversarial audit**: `POST /api/organism/audit` parks a program and cuts multiplier to 0.6 (portfolio gate fails)
+## Persistence
 
-## Gates (order)
+On every mutation writes:
+- `data/state.json` — runway, programs, queue, veto, multipliers
+- `data/outcomes.jsonl` — predicted vs actual outcomes
+- `data/ledger.jsonl` — append-only event log
+
+Restart reloads scores. A defunded program stays defunded.
+
+## Brier → multiplier
+
+```
+mean Brier ≤ 0.10  → 1.25 (well calibrated)
+mean Brier ≤ 0.20  → 1.10
+mean Brier ≤ 0.30  → 0.95
+mean Brier > 0.30   → 0.60 + stance=park
+```
+
+Portfolio gate requires all multipliers ≥ 0.85.
+
+## Record an outcome
+
+```bash
+curl "http://127.0.0.1:4203/api/portfolio/outcome?predicted=0.8&actual=1"
+curl "http://127.0.0.1:4203/api/portfolio/outcome?predicted=0.9&actual=0&programId=prog-demo"
+```
+
+## Gates
 1. veto (human)
-2. treasury (runway >= 0.001)
-3. portfolio (all program multipliers >= 0.85)
+2. treasury (runway)
+3. portfolio (Brier/audit multipliers)
 4. federation
 5. attestation
 6. marketplace
 
-## Quick start
+## Other controls
 ```bash
 node stack/smoke-servers.mjs
-
-curl -X POST http://127.0.0.1:4211/api/organism/tick
-curl -X POST http://127.0.0.1:4211/api/organism/audit   # parks program
-curl http://127.0.0.1:4211/api/organism/gates           # portfolio fails
-curl -X POST http://127.0.0.1:4211/api/organism/veto    # human halt
-curl -X POST http://127.0.0.1:4211/api/organism/veto/clear
+curl -X POST http://127.0.0.1:4211/api/organism/daemon/start
+curl -X POST http://127.0.0.1:4211/api/organism/veto
+curl -X POST http://127.0.0.1:4211/api/organism/audit
+curl -X POST http://127.0.0.1:4205/api/treasury/credit
 ```
-
-Full implementation: `stack/smoke-servers.mjs`
