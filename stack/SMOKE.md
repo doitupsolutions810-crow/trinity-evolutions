@@ -1,38 +1,31 @@
 # Trinity Smoke Constellation
 
-Persistent multi-node research organism with **stable node identity** and **signed challenges**.
+Persistent multi-node research organism with durable saves and Brier outcome pipeline.
 
-## Node identity
+## Hardened persistence
+- Atomic writes: temp file + fsync + rename
+- Tick errors caught — daemon does not die on I/O faults
+- Per-node: `state.json`, `outcomes.jsonl`, `ledger.jsonl`, `node-key.json`
 
-Each data dir holds `node-key.json` (ed25519 PEM keypair + nodeId).
-Restart keeps the same nodeId. Claims and refutations are signed with that key.
-
+## Outcome pipeline (Brier)
 ```bash
-curl http://127.0.0.1:4204/api/attest/node
-# { nodeId, algorithm, publicKey, persistentKey: true }
+# event-style resolve
+curl "http://127.0.0.1:4203/api/portfolio/resolve?predicted=0.8&actual=1&eventId=bench-1"
+
+# equivalent
+curl "http://127.0.0.1:4203/api/portfolio/outcome?predicted=0.8&actual=1"
+
+curl http://127.0.0.1:4203/api/portfolio/scores
 ```
-
-## Signed refutations
-
-```bash
-curl -X POST http://127.0.0.1:4202/api/federation/refute
-# returns payload + signature + publicKey + verified: true
-
-curl "http://127.0.0.1:4202/api/federation/push?target=http://127.0.0.1:4302"
-# peer stores refutation and verifies signature
-```
-
-Receiving node checks `verify(payload, signature, publicKey)`. Challenges travel with the challenger's key.
+Multipliers update from mean Brier; poor calibration parks programs and fails the portfolio gate.
 
 ## Two nodes
-
 ```bash
 bash stack/run-two-nodes.sh
-# alpha 4201-4211  beta 4301-4311
 ```
 
 ## Gates
-1. veto  2. treasury  3. portfolio (Brier)  4. federation (open refs)  5. attestation  6. marketplace
+1. veto  2. treasury  3. portfolio  4. federation  5. attestation  6. marketplace
 
-## Data per node
-`data/<name>/state.json`, `outcomes.jsonl`, `ledger.jsonl`, `node-key.json`
+## Identity
+Persistent ed25519 keys; signed refutations verified on receive.
