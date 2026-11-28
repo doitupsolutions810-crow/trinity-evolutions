@@ -1,51 +1,38 @@
 # Trinity Smoke Constellation
 
-Persistent, Brier-driven, vetoable, auditable research organism (pure JS).
+Persistent multi-node research organism (pure JS).
 
-## Data (survives restart)
-- `data/state.json` — programs, multipliers, queue, veto, claims, refutations
-- `data/outcomes.jsonl` — predicted vs actual (Brier)
-- `data/ledger.jsonl` — event log
+## Two-node federation
 
-## Brier → funding multiplier
-| mean Brier | multiplier | stance |
-|------------|------------|--------|
-| ≤ 0.10 | 1.25 | pursue |
-| ≤ 0.20 | 1.10 | pursue |
-| ≤ 0.30 | 0.95 | pursue |
-| > 0.30 | 0.60 | park |
-
-Portfolio gate requires all multipliers ≥ 0.85. **Recovery works**: enough accurate outcomes raise the mean and reopen promotions.
-
-## Attestation (ed25519)
 ```bash
-curl http://127.0.0.1:4204/api/attest/node
-curl -X POST http://127.0.0.1:4204/api/attest/seal
-curl http://127.0.0.1:4204/api/attest/claims
-```
-Each seal is a real ed25519 signature over the claim payload.
-
-## Federation refutations
-```bash
-curl -X POST http://127.0.0.1:4202/api/federation/refute   # opens challenge — federation gate fails
-curl -X POST http://127.0.0.1:4202/api/federation/resolve  # clears oldest open refutation
+bash stack/run-two-nodes.sh
+# alpha: ports 4201–4211   beta: 4301–4311
 ```
 
-## Gates (fail closed)
-1. veto (human)
-2. treasury (runway)
-3. portfolio (Brier / audit multipliers)
-4. federation (open refutations)
-5. attestation (seal inventory)
-6. marketplace
+Cross-node challenge:
+```bash
+# on alpha
+curl -X POST http://127.0.0.1:4202/api/federation/refute
+curl "http://127.0.0.1:4202/api/federation/push?target=http://127.0.0.1:4302"
 
-## Outcomes
+# beta now fails federation gate until resolve
+curl http://127.0.0.1:4311/api/organism/gates
+curl -X POST http://127.0.0.1:4302/api/federation/resolve
+```
+
+Each node has its own `data/<name>/` (state, outcomes, ledger) and ed25519 node id.
+
+## Env
+- `PORT_BASE` (default 4200) — service ports are base+1..+11
+- `NODE_NAME` (default alpha)
+- `DATA_DIR` — override data path
+
+## Gates
+1. veto  2. treasury  3. portfolio (Brier)  4. federation (open refs)  5. attestation  6. marketplace
+
+## Outcomes / seals / veto
 ```bash
 curl "http://127.0.0.1:4203/api/portfolio/outcome?predicted=0.8&actual=1"
-curl "http://127.0.0.1:4203/api/portfolio/outcome?predicted=0.9&actual=0"
-```
-
-## Boot
-```bash
-node stack/smoke-servers.mjs
+curl -X POST http://127.0.0.1:4204/api/attest/seal
+curl -X POST http://127.0.0.1:4211/api/organism/veto
 ```
