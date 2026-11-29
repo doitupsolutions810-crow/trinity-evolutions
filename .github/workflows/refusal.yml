@@ -1,0 +1,47 @@
+name: Refusal contract
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  refusal:
+    name: Boot stack and prove habits
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Boot constellation
+        run: |
+          node stack/attach-all.mjs > /tmp/attach.log 2>&1 &
+          echo $! > /tmp/attach.pid
+          # wait for tight binding health
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:4211/health >/dev/null; then
+              echo "stack up after ${i}s"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "stack failed to boot"
+          cat /tmp/attach.log || true
+          exit 1
+
+      - name: Refusal tests
+        run: node stack/test-refusal.mjs
+
+      - name: Shutdown
+        if: always()
+        run: |
+          if [ -f /tmp/attach.pid ]; then kill $(cat /tmp/attach.pid) 2>/dev/null || true; fi

@@ -6,14 +6,24 @@ Zero-dependency constellation: five layers + tight organism with **locked habits
 git clone https://github.com/doitupsolutions810-crow/trinity-evolutions
 cd trinity-evolutions
 
-# Terminal 1 - boot all layers (Node 18+)
+# Terminal 1
 node stack/attach-all.mjs
 
-# Terminal 2 - refusal contract
+# Terminal 2
 node stack/test-refusal.mjs
 ```
 
-## Expected test result
+## CI
+
+Every push to `main` runs `.github/workflows/refusal.yml`:
+
+1. Boot `stack/attach-all.mjs`
+2. Wait for `:4211/health`
+3. Run `stack/test-refusal.mjs` (8 assertions)
+
+A PR that softens dry-run-before-tick will fail the build.
+
+## Expected local result
 
 ```
 PASS  health ok
@@ -38,4 +48,4 @@ Result: 8 passed, 0 failed
 | 4205 | Treasury |
 | 4211 | Tight organism |
 
-No npm install required for `attach-all.mjs` / `test-refusal.mjs`.
+No npm install required for attach-all / test-refusal.
