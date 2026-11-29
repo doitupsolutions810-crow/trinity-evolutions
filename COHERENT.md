@@ -1,24 +1,28 @@
 # Coherent parallel
 
-1. **Second node** — A (:42xx) and B (:43xx), federation wired
-2. **External actuals** — Portfolio requires `source`; **promote blocked until actual exists**
-3. **Foreign-key seals** — Ed25519 private in memory only; **offline verify** via `stack/verify-seal-offline.mjs`
+| Path | Rule |
+|------|------|
+| Dual node | A :42xx + B :43xx, federation wired |
+| External actuals | `source` required; **self/organism/mock/test/auto banned** |
+| Promote | **403 until** Portfolio has a non-banned sourced actual |
+| Seals | Ed25519; private never on disk; optional `SEAL_PRIVATE_PEM` + `SEAL_PUBLIC_PEM` for durable keys |
+| Offline verify | `verify-seal-offline.mjs` — CI **kills process first** |
 
 ```bash
 node stack/coherent-parallel.mjs
-node stack/test-coherent.mjs          # 23 assertions
-node stack/verify-seal-offline.mjs    # no organism process required
+node stack/test-coherent.mjs           # 24 assertions
+# kill process, then:
+node stack/verify-seal-offline.mjs
 ```
 
-## Promote gate
+## Durable keys
 
 ```bash
-curl -X POST localhost:4311/api/organism/promote -d '{"claim":"x"}'   # 403 no actual
-curl -X POST localhost:4203/api/portfolio/actual -H 'content-type: application/json' \
-  -d '{"actual":0.8,"predicted":0.7,"source":"human-lab"}'
-curl -X POST localhost:4211/api/organism/promote -d '{"claim":"ok"}' # 200
+export SEAL_PUBLIC_PEM="$(cat seal-public.pem)"
+export SEAL_PRIVATE_PEM="$(cat seal-private.pem)"  # never commit private
+node stack/coherent-parallel.mjs   # keyMode=durable-env
 ```
 
-## Offline verify
+## Second host
 
-Writes `stack/data-coherent/last-seal-node-A.json` on tick/promote. Verify with public PEM only — organism can be killed.
+Run B on another machine with `basePort` env pattern or reverse-proxy federation URLs; digests still compare via `/api/organism/constitution/compare`.

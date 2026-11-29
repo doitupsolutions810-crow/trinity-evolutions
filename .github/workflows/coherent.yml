@@ -9,7 +9,7 @@ on:
 
 jobs:
   coherent:
-    name: Dual node + actuals + offline seal
+    name: Dual node + actuals + offline seal after kill
     runs-on: ubuntu-latest
     timeout-minutes: 6
     steps:
@@ -30,11 +30,15 @@ jobs:
           done
           cat /tmp/coherent.log || true
           exit 1
-      - name: Coherent tests (23)
+      - name: Coherent tests (24)
         run: node stack/test-coherent.mjs
-      - name: Offline seal verify (organism optional)
-        run: node stack/verify-seal-offline.mjs
-      - name: Shutdown
+      - name: Kill organism then offline verify
+        run: |
+          if [ -f /tmp/coherent.pid ]; then kill $(cat /tmp/coherent.pid) 2>/dev/null || true; fi
+          sleep 1
+          # organism dead — seal must still verify from disk alone
+          node stack/verify-seal-offline.mjs
+      - name: Shutdown cleanup
         if: always()
         run: |
           if [ -f /tmp/coherent.pid ]; then kill $(cat /tmp/coherent.pid) 2>/dev/null || true; fi
