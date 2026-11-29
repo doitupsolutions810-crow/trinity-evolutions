@@ -1,0 +1,38 @@
+name: Coherent parallel
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  coherent:
+    name: Dual node + actuals + seals
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Boot coherent parallel
+        run: |
+          node stack/coherent-parallel.mjs > /tmp/coherent.log 2>&1 &
+          echo $! > /tmp/coherent.pid
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:4211/health >/dev/null && curl -sf http://127.0.0.1:4311/health >/dev/null; then
+              echo "both nodes up after ${i}s"
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/coherent.log || true
+          exit 1
+      - name: Coherent tests
+        run: node stack/test-coherent.mjs
+      - name: Shutdown
+        if: always()
+        run: |
+          if [ -f /tmp/coherent.pid ]; then kill $(cat /tmp/coherent.pid) 2>/dev/null || true; fi
