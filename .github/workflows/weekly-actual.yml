@@ -1,0 +1,24 @@
+name: Weekly external actual
+
+on:
+  schedule:
+    - cron: "0 12 * * 1"
+  workflow_dispatch:
+
+jobs:
+  actual:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Check weekly actual ledger
+        run: |
+          # Ledger is operator-maintained; without a committed recent entry this job fails on purpose.
+          # Record locally: node stack/record-actual.mjs --actual 0.8 --source your-lab
+          # Then commit stack/data-coherent/external-actuals.jsonl if you want CI green.
+          node stack/check-weekly-actual.mjs || {
+            echo "::error::No external actual in the last 7 days. The world must supply one."
+            exit 1
+          }
