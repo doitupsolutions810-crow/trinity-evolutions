@@ -1,35 +1,24 @@
 # Coherent parallel
 
-Three open paths, one process tree:
-
-1. **Second node** — Node A (:42xx) and Node B (:43xx), federation wired both ways
-2. **External actuals** — Portfolio accepts only actuals with a `source` label (organism cannot invent them)
-3. **Foreign-key seals** — Ed25519 keypair; private key in memory only; public key at `stack/data-coherent/seal-public.pem`
+1. **Second node** — A (:42xx) and B (:43xx), federation wired
+2. **External actuals** — Portfolio requires `source`; **promote blocked until actual exists**
+3. **Foreign-key seals** — Ed25519 private in memory only; **offline verify** via `stack/verify-seal-offline.mjs`
 
 ```bash
-node stack/coherent-parallel.mjs   # boot both nodes
-node stack/test-coherent.mjs       # 18 assertions
+node stack/coherent-parallel.mjs
+node stack/test-coherent.mjs          # 23 assertions
+node stack/verify-seal-offline.mjs    # no organism process required
 ```
 
-## Ports
-
-| Node | Institution | Federation | Portfolio | Attest | Treasury | Tight |
-|------|-------------|------------|-----------|--------|----------|-------|
-| A | 4201 | 4202 | 4203 | 4204 | 4205 | 4211 |
-| B | 4301 | 4302 | 4303 | 4304 | 4305 | 4311 |
-
-## External actual
+## Promote gate
 
 ```bash
-curl -X POST localhost:4203/api/portfolio/actual \
-  -H 'content-type: application/json' \
+curl -X POST localhost:4311/api/organism/promote -d '{"claim":"x"}'   # 403 no actual
+curl -X POST localhost:4203/api/portfolio/actual -H 'content-type: application/json' \
   -d '{"actual":0.8,"predicted":0.7,"source":"human-lab"}'
+curl -X POST localhost:4211/api/organism/promote -d '{"claim":"ok"}' # 200
 ```
 
-Without `source` → 400.
+## Offline verify
 
-## Seal
-
-After a successful tick, response includes `seal.signature`. Verify offline with `seal-public.pem` or `POST /api/seal/verify`.
-
-Private key is never written to disk.
+Writes `stack/data-coherent/last-seal-node-A.json` on tick/promote. Verify with public PEM only — organism can be killed.
