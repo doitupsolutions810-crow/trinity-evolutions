@@ -17,9 +17,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
-      - name: Boot host A and host B
+      - name: Boot host A, B, and C
         run: |
-          mkdir -p stack/data-host-A stack/data-host-B
+          mkdir -p stack/data-host-A stack/data-host-B stack/data-host-C
           NODE_MODE=single NODE_ID=host-A BASE_PORT=4200 DATA_DIR="$PWD/stack/data-host-A" \
             node stack/coherent-parallel.mjs > /tmp/ha.log 2>&1 &
           echo $! > /tmp/ha.pid
@@ -27,14 +27,18 @@ jobs:
           NODE_MODE=single NODE_ID=host-B BASE_PORT=4300 PEER_FED_URL=http://127.0.0.1:4202 DATA_DIR="$PWD/stack/data-host-B" \
             node stack/coherent-parallel.mjs > /tmp/hb.log 2>&1 &
           echo $! > /tmp/hb.pid
+          sleep 1
+          NODE_MODE=single NODE_ID=host-C BASE_PORT=4400 DATA_DIR="$PWD/stack/data-host-C" \
+            node stack/coherent-parallel.mjs > /tmp/hc.log 2>&1 &
+          echo $! > /tmp/hc.pid
           for i in $(seq 1 30); do
-            if curl -sf http://127.0.0.1:4211/health >/dev/null && curl -sf http://127.0.0.1:4311/health >/dev/null; then
-              echo "both up after ${i}s"
+            if curl -sf http://127.0.0.1:4211/health >/dev/null && curl -sf http://127.0.0.1:4311/health >/dev/null && curl -sf http://127.0.0.1:4411/health >/dev/null; then
+              echo "three hosts up after ${i}s"
               exit 0
             fi
             sleep 1
           done
-          cat /tmp/ha.log /tmp/hb.log || true
+          cat /tmp/ha.log /tmp/hb.log /tmp/hc.log || true
           exit 1
       - name: Isolated regression
         run: node stack/test-isolated.mjs
@@ -43,4 +47,4 @@ jobs:
       - name: Shutdown
         if: always()
         run: |
-          kill $(cat /tmp/ha.pid) $(cat /tmp/hb.pid) 2>/dev/null || true
+          kill $(cat /tmp/ha.pid) $(cat /tmp/hb.pid) $(cat /tmp/hc.pid) 2>/dev/null || true
